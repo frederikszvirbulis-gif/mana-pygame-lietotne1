@@ -1,109 +1,129 @@
 import pygame
-import random
 
 pygame.init()
 
-# Loga iestatījumi
-PLATUMS = 800
-AUGSTUMS = 600
-ekrans = pygame.display.set_mode((PLATUMS, AUGSTUMS))
-pygame.display.set_caption("Kosmoss - Savāc zvaigznes!")
+print("Pygame installed successfully!")
+
+
+import pygame
+import random
+import sys
+
+pygame.init()
+
+# Ekrana iestatijumi
+WIDTH = 600
+HEIGHT = 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Izvairies no blokiem!")
+
+clock = pygame.time.Clock()
 
 # Krāsas
-FONS = (10, 10, 40)
-ZILS = (0, 150, 255)
-DZELTENS = (255, 230, 0)
-SARKANS = (255, 50, 50)
-BALTS = (255, 255, 255)
+WHITE = (255, 255, 255)
+BLUE = (0, 100, 255)
+RED = (255, 0, 0)
+BLACK = (0, 0, 0)
 
-# Spēles iestatījumi
-speletajs = pygame.Rect(375, 500, 50, 50)
-moneta = pygame.Rect(
-    random.randint(0, 760), 100, 30, 30
-)
-skerslis = pygame.Rect(300, 300, 150, 25)
+# Speletaja iestatijumi
+player = pygame.Rect(275, 500, 50, 50)
+player_speed = 7
 
-ATRUMS = 6
-punkti = 0
+# Bloki
+blocks = []
+block_speed = 5
 
-fonts = pygame.font.SysFont("Arial", 30)
-liels_fonts = pygame.font.SysFont("Arial", 55)
+# Punkti
+score = 0
+font = pygame.font.SysFont(None, 40)
 
-pulkstenis = pygame.time.Clock()
-darbojas = True
+game_over = False
 
-while darbojas:
-    pulkstenis.tick(60)
+# Galvenais cikls
+while True:
 
-    for notikums in pygame.event.get():
-        if notikums.type == pygame.QUIT:
-            darbojas = False
+    clock.tick(60)
 
-    # Spēlētāja vadība
-    taustini = pygame.key.get_pressed()
+    # Notikumi
+    for event in pygame.event.get():
 
-    if taustini[pygame.K_LEFT] and speletajs.left > 0:
-        speletajs.x -= ATRUMS
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
 
-    if taustini[pygame.K_RIGHT] and speletajs.right < PLATUMS:
-        speletajs.x += ATRUMS
+    if not game_over:
 
-    if taustini[pygame.K_UP] and speletajs.top > 0:
-        speletajs.y -= ATRUMS
+        # Speletaja kustiba
+        keys = pygame.key.get_pressed()
 
-    if taustini[pygame.K_DOWN] and speletajs.bottom < AUGSTUMS:
-        speletajs.y += ATRUMS
+        if keys[pygame.K_LEFT] and player.left > 0:
+            player.x -= player_speed
 
-    # Monētas savākšana
-    if speletajs.colliderect(moneta):
-        punkti += 1
-        moneta.x = random.randint(0, 770)
-        moneta.y = random.randint(50, 550)
+        if keys[pygame.K_RIGHT] and player.right < WIDTH:
+            player.x += player_speed
 
-    # Bīstamais šķērslis
-    if speletajs.colliderect(skerslis):
-        punkti = max(0, punkti - 1)
-        speletajs.x = 375
-        speletajs.y = 500
+        if keys[pygame.K_UP] and player.top > 0:
+            player.y -= player_speed
 
-    # Fons
-    ekrans.fill(FONS)
+        if keys[pygame.K_DOWN] and player.bottom < HEIGHT:
+            player.y += player_speed
 
-    # Zvaigznes fonā
-    for i in range(30):
-        x = (i * 97) % PLATUMS
-        y = (i * 53) % AUGSTUMS
-        pygame.draw.circle(ekrans, BALTS, (x, y), 2)
+        # Jauna bloka izveide
+        if random.randint(1, 25) == 1:
+            x = random.randint(0, WIDTH - 40)
+            block = pygame.Rect(x, -40, 40, 40)
+            blocks.append(block)
 
-    # Objekti
-    pygame.draw.rect(ekrans, ZILS, speletajs)
-    pygame.draw.circle(
-        ekrans, DZELTENS, moneta.center, 15
+        # Bloku kustiba
+        for block in blocks:
+            block.y += block_speed
+
+            # Sadursme
+            if player.colliderect(block):
+                game_over = True
+
+        # Nonem blokus, kas izkritusi no ekrana
+        for block in blocks[:]:
+            if block.top > HEIGHT:
+                blocks.remove(block)
+                score += 1
+
+        # Grutaka spele
+        if score > 10:
+            block_speed = 7
+
+        if score > 20:
+            block_speed = 9
+
+    # Zimet ekranu
+    screen.fill(WHITE)
+
+    # Speletajs
+    pygame.draw.rect(screen, BLUE, player)
+
+    # Bloki
+    for block in blocks:
+        pygame.draw.rect(screen, RED, block)
+
+    # Punktu attelosana
+    score_text = font.render(
+        "Punkti: " + str(score), True, BLACK
     )
-    pygame.draw.rect(ekrans, SARKANS, skerslis)
+    screen.blit(score_text, (10, 10))
 
-    # Punkti
-    teksti = fonts.render(
-        f"Punkti: {punkti}", True, BALTS
-    )
-    ekrans.blit(teksti, (10, 10))
+    # Game Over
+    if game_over:
 
-    # Norāde lietotājam
-    norade = fonts.render(
-        "Vadiba: bultinas | Merkis: 10 p.", True, BALTS
-    )
-    ekrans.blit(norade, (350, 10))
-
-    # Uzvaras nosacījums
-    if punkti >= 10:
-        uzvara = liels_fonts.render(
-            "TU UZVAREJI!", True, DZELTENS
+        over_text = font.render(
+            "SPĒLE BEIDZĀS!", True, RED
         )
-        taisnsturis = uzvara.get_rect(
-            center=(PLATUMS // 2, AUGSTUMS // 2)
+
+        restart_text = font.render(
+            "Aizver logu, lai izietu", True, BLACK
         )
-        ekrans.blit(uzvara, taisnsturis)
+
+        screen.blit(over_text, (180, 250))
+        screen.blit(restart_text, (130, 300))
 
     pygame.display.update()
-
-pygame.quit()
+    
